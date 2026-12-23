@@ -300,8 +300,9 @@ def compose(video, output, width, height, fps, duration, ass_path,
     for i, (_, _, t0) in enumerate(overlays, start=1):
         nxt = f"v{i}"
         filters.append(
-            f"[{cur}][{i}:v]overlay=0:0:enable='gte(t,{t0:.2f})':"
-            f"eof_action=pass[{nxt}]")
+            f"[{i}:v]setpts=PTS-STARTPTS+{t0:.6f}/TB[ov{i}];"
+            f"[{cur}][ov{i}]overlay=0:0:enable='gte(t,{t0:.6f})':"
+            f"eof_action=pass:repeatlast=0[{nxt}]")
         cur = nxt
     filters.append(f"[{cur}]ass={ass_path}[outv]")
 
