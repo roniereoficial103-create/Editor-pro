@@ -42,3 +42,7 @@ Toda edição/geração deste projeto segue esta pasta. Resumo do que há nela e
 
 ## Regra de uso
 V13 governa Ágil (legenda/cor/logo/SFX/entrega). Legendas e Planos governa parâmetros de movimento e tratamentos. CUTIVA governa técnica e easing. Editorial Verde governa design de camadas quando o cliente pede verde/editorial. Cor Sony governa ordem do grade. Reels governam hook/ritmo. Toda peça nova precisa da aprovação do Daniell antes de publicar.
+
+## Atualização 23 dez 2026 — arquivos novos na pasta
+- `Agil_referencia_aprovada.json`: color aprovado "Agil_Color_Vibrante_4K.mp4" — comercial vibrante, azuis intensos, verdes/amarelos destacados, brancos limpos, contraste e profundidade; ajustes por cena, sem máscaras individuais; preservar motions; exportação 4K vertical 30fps. Parâmetros numéricos originais não recuperados (referência descritiva).
+- `Agil_sound_design.py`: script ORIGINAL de SFX recuperado (48kHz estéreo, 37,83s): whoosh (bandpass 350–6500Hz), hit grave, click, tool e logo; entradas mapeadas por segundo (whooshes -0,18s antes dos cortes, hits nos cortes, clicks nos detalhes, logo em 35,367s). Preservar voz e trilha; nunca duplicar SFX em vídeo final que já tem efeitos.
