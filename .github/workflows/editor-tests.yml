@@ -17,3 +17,7 @@ jobs:
         run: python -m compileall -q .
       - name: Run timeline tests
         run: python -m unittest -v test_timeline test_agents
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Render and decode real video fixture
+        run: python -m unittest -v test_media
