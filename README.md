@@ -39,3 +39,9 @@ Versão web em https://roniereoficial103-create.github.io/EDITOR-DE-VIDEOS/
 Daniell achou a geração pouco dinâmica e pouco parecida com o vídeo de referência.
 A v21 ataca isso (push-in/pan, cenas curtas, palavra deslizando). Conferir frames
 renderizados contra a referência antes de pedir novo teste a ele.
+
+## Novos módulos de agentes
+- `agents.py`: orquestra nove agentes com dependências, paralelismo e estados reais de execução.
+- `media.py`: operações FFmpeg/FFprobe para cortes, filtros de cor, áudio e prévias 4K.
+
+Requisitos: Python 3.10+, FFmpeg e FFprobe. Os executores de IA, integração Drive, composição de motions, interface e testes de ponta a ponta ainda precisam ser integrados. Não publicar credenciais ou vídeos de clientes neste repositório público.
