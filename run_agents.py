@@ -1,4 +1,4 @@
-"""Run the complete nine-agent editing workflow from the command line."""
+"""Run the complete editing workflow from the command line."""
 import argparse
 import asyncio
 import json
@@ -15,9 +15,10 @@ async def main(args):
     executors = build_executors(
         reference_folder=args.references, output_dir=output,
         lut=args.lut, music=args.music, vertical=not args.horizontal,
-        auto_motions=not args.no_motion, captions=not args.no_captions)
+        auto_motions=args.enable_motion, captions=not args.no_captions)
     job = EditingJob(sources=sources, instructions=args.instructions,
-                     reference_folder=str(Path(args.references).expanduser().resolve()))
+                     reference_folder=str(Path(args.references).expanduser().resolve()),
+                     style=args.style)
 
     def notify(agent, state):
         print(f"[{state.upper():9}] {agent}", flush=True)
@@ -29,6 +30,8 @@ async def main(args):
         "preview": result["review"]["preview"],
         "review": result["review"]["review"],
         "agent_status": job.status,
+        "style": job.style,
+        "art_direction": job.outputs["art_direction"],
     }
     (output / "agent-report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -43,9 +46,11 @@ if __name__ == "__main__":
                         help="Local folder containing reference videos")
     parser.add_argument("--output", required=True)
     parser.add_argument("--instructions", default="")
+    parser.add_argument("--style", choices=["static"], default="static")
     parser.add_argument("--lut")
     parser.add_argument("--music")
     parser.add_argument("--horizontal", action="store_true")
-    parser.add_argument("--no-motion", action="store_true")
+    parser.add_argument("--enable-motion", action="store_true",
+                        help="Explicitly enable motion layers for this job")
     parser.add_argument("--no-captions", action="store_true")
     asyncio.run(main(parser.parse_args()))
