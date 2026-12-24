@@ -19,6 +19,15 @@ class StaticGraphicsTests(unittest.TestCase):
                 self.assertEqual(image.getpixel((360, 640))[3], 0)
                 self.assertGreater(image.getbbox()[2], 0)
 
+    def test_long_headline_renders_without_overflowing_canvas(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "headline.png"
+            create_overlay(path, 3, width=720, height=1280,
+                           label="UMA HEADLINE EDITORIAL LONGA COM MAIS DE UMA LINHA")
+            with Image.open(path) as image:
+                self.assertEqual(image.size, (720, 1280))
+                self.assertEqual(image.mode, "RGBA")
+
     def test_rejects_too_small_canvas(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):
