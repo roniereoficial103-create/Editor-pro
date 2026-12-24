@@ -77,7 +77,8 @@ def build_executors(*, reference_folder, output_dir, lut=None, music=None,
         caption_plan = ctx["dependencies"]["captions"]
         assembled = await assemble(ctx["sources"], cut_plan["cuts"],
                                    output / "assembly.mp4",
-                                   vertical=color_plan["vertical"])
+                                   vertical=color_plan["vertical"],
+                                   art_direction=cut_plan["art_direction"])
         rendered = await finish(
             assembled["path"], output / "finished.mp4",
             lut=color_plan["lut"], music=sound_plan["music"],
@@ -98,7 +99,7 @@ def build_executors(*, reference_folder, output_dir, lut=None, music=None,
         return {"path": current, "duration": assembled["duration"],
                 "cuts": assembled["cuts"],
                 "art_direction": cut_plan["art_direction"],
-                "static_graphics_rendered": False}
+                "static_graphics_rendered": assembled.get("static_graphics_rendered", False)}
 
     async def quality_agent(ctx):
         rendered = ctx["dependencies"]["assembly"]
