@@ -5,7 +5,9 @@
     "ghcr.io/devcontainers/features/ffmpeg:1": {}
   },
   "postCreateCommand": "python -m pip install --user -r requirements.txt",
-  "forwardPorts": [8765],
+  "forwardPorts": [
+    8765
+  ],
   "portsAttributes": {
     "8765": {
       "label": "Editor Pro Studio",
@@ -21,5 +23,6 @@
         "ms-python.python"
       ]
     }
-  }
+  },
+  "postStartCommand": "bash -lc 'nohup python studio.py --host 0.0.0.0 --port 8765 > /tmp/editor-pro-studio.log 2>&1 &' "
 }
