@@ -4,23 +4,25 @@ from timeline import validate_cuts, remap_words
 from media import probe
 from source_analysis import analyze_sources
 from agent_knowledge import build_system_rules
+from editing_brain import build_editing_strategy, director_goal
 
 
-async def direct(sources, speech, references, instructions=""):
+async def direct(sources, speech, references, instructions="",
+                 style="static", motion_requested=False):
     durations = [float((await probe(s))["format"]["duration"]) for s in sources]
     visual = await analyze_sources(sources)
+    strategy = build_editing_strategy(
+        sources=sources,
+        durations=durations,
+        speech=speech,
+        visual=visual,
+        references=references,
+        instructions=instructions,
+        style=style,
+        motion_requested=motion_requested,
+    )
     result = await plan(
-        "Create a source-grounded editing plan. Return a JSON object with: "
-        "cuts (array of {source: integer, start: number, end: number}), "
-        "rationale, scene_briefs (exactly one per cut, each with headline "
-        "max 65 characters and supporting_image exactly 'none' unless an "
-        "actual relevant asset is present in the supplied material), and "
-        "sound_briefs. Keep all cut boundaries outside spoken words. "
-        "Preserve original speech. Headlines must be supported by transcript; "
-        "preserve uncertainty around allegations and investigations. "
-        "Do not invent footage, names, numbers, claims, visuals, timecodes, "
-        "or observations. Only describe sampled frames as sampled. "
-        "Motion is disabled; do not return motion layers.",
+        director_goal(strategy),
         {
             "durations": durations,
             "transcripts": speech["source_transcripts"],
@@ -28,6 +30,7 @@ async def direct(sources, speech, references, instructions=""):
             "references": references,
             "visual_observations": visual,
             "user_instructions": instructions,
+            "editing_strategy": strategy,
             "knowledge": build_system_rules(),
         })
     cuts = validate_cuts(result.get("cuts"), durations)
@@ -54,4 +57,5 @@ async def direct(sources, speech, references, instructions=""):
     for i, transcript in enumerate(speech["source_transcripts"]):
         words.extend(remap_words(transcript, cuts, i))
     return {**result, "cuts": cuts, "scene_briefs": normalized_briefs,
-            "words": sorted(words, key=lambda w: w["start"])}
+            "words": sorted(words, key=lambda w: w["start"]),
+            "editing_strategy": strategy}
