@@ -23,6 +23,28 @@ def _font(size, bold=True):
     return ImageFont.load_default()
 
 
+def _wrap_text(draw, text, font, max_width, max_lines=3):
+    """Wrap headline by measured pixel width and cap it without word splitting."""
+    words = str(text or "").strip().upper().split()
+    lines, current = [], ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if current and draw.textbbox((0, 0), candidate, font=font)[2] > max_width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        last = lines[-1]
+        while last and draw.textbbox((0, 0), last + "…", font=font)[2] > max_width:
+            last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
+        lines[-1] = (last.rstrip() + "…") if last else "…"
+    return "\n".join(lines)
+
+
 def create_overlay(destination, scene_number, width=2160, height=3840,
                    accent="#E32636", label=None):
     """Create one transparent, full-frame PNG overlay and return its path."""
@@ -63,24 +85,28 @@ def create_overlay(destination, scene_number, width=2160, height=3840,
               f"EDITORIAL  /  {int(scene_number):02d}",
               font=tag_font, fill=(245, 245, 245, 245))
 
-    # Torn-paper lower-left plate, intentionally outside the central face area.
-    left, top = margin, int(height * .79)
-    plate_w, plate_h = int(width * .53), int(height * .12)
+    # Torn-paper plate with measured multi-line headline; no word is silently cut.
+    left, top = margin, int(height * .75)
+    plate_w, plate_h = int(width * .66), int(height * .17)
     points = [(left, top + 18), (left + 26, top + 8),
               (left + 48, top + 19), (left + 75, top + 5),
               (left + plate_w, top + 12), (left + plate_w - 10, top + plate_h),
               (left + 5, top + plate_h - 7)]
     draw.polygon(points, fill=(238, 236, 230, 232))
     red_w = max(12, int(width * .012))
-    draw.rectangle((left, top + int(plate_h * .18),
-                    left + red_w, top + int(plate_h * .82)),
+    draw.rectangle((left, top + int(plate_h * .15),
+                    left + red_w, top + int(plate_h * .85)),
                    fill=accent)
     text = (label or f"CENA {int(scene_number):02d}").strip()
-    # Keep the overlay safe if a caller supplies unusually long scene text.
-    text = text[:34]
-    text_font = _font(max(24, width // 24))
-    draw.text((left + int(width * .035), top + int(plate_h * .28)),
-              text.upper(), font=text_font, fill=(12, 12, 12, 255))
+    text_size = max(22, width // 27)
+    text_font = _font(text_size)
+    text_x = left + int(width * .035)
+    text_y = top + int(plate_h * .16)
+    max_text_width = plate_w - int(width * .075)
+    wrapped = _wrap_text(draw, text, text_font, max_text_width, max_lines=3)
+    draw.multiline_text((text_x, text_y), wrapped, font=text_font,
+                        fill=(12, 12, 12, 255),
+                        spacing=max(4, text_size // 7), align="left")
 
     # A small red registration mark at the lower-right edge.
     mark = int(width * .035)
