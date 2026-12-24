@@ -41,6 +41,7 @@ A função `chatgpt_host_planner(goal, context, frames)` deve retornar um dicion
 - `agent_runtime.py`: executores concretos.
 - `ai_provider.py`: roteador de provedores e ponte anfitriã.
 - `agent_knowledge.py`: regras operacionais dos dois bancos aprovados.
+- `editing_brain.py`: algoritmo central determinístico; define prioridades, política de evidências, perfil de edição, permissões de motion e etapas de aprovação antes de chamar o diretor de IA.
 - `static_art_direction.py`: perfil visual e briefs por cena.
 - `static_graphics.py`: renderização Pillow de overlays editoriais estáticos.
 - `run_agents.py`: entrada CLI e relatório.
@@ -53,7 +54,7 @@ A função `chatgpt_host_planner(goal, context, frames)` deve retornar um dicion
 ## Fluxo
 
 1. Inspeção dos vídeos-fonte.
-2. Diretor planeja narrativa e cortes com a IA selecionada.
+2. Cérebro de edição define estratégia, prioridades, perfil visual e permissões; o diretor planeja narrativa e cortes com a IA selecionada.
 3. Diretor de arte cria briefs estáticos.
 4. Cortes, cor, som e legendas são preparados; motion segue desativado.
 5. Montagem renderiza o master.

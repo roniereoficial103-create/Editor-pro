@@ -34,7 +34,8 @@ def build_executors(*, reference_folder=None, output_dir, lut=None, music=None,
         speech = await plan_speech(ctx["sources"])
         direction = await direct(
             ctx["sources"], speech, ctx["dependencies"]["references"],
-            ctx["instructions"])
+            ctx["instructions"], style=ctx["style"],
+            motion_requested=auto_motions)
         return {"speech": speech, "direction": direction}
 
     async def art_direction(ctx):
@@ -52,13 +53,19 @@ def build_executors(*, reference_folder=None, output_dir, lut=None, music=None,
             "words": planned["direction"]["words"],
             "duration": sum(c["end"] - c["start"] for c in planned["direction"]["cuts"]),
             "art_direction": art,
+            "editing_strategy": planned["direction"]["editing_strategy"],
         }
 
     async def color(ctx):
         return {"lut": lut_path, "vertical": vertical}
 
     async def motion(ctx):
-        if not assert_motion_permission(explicitly_enabled=auto_motions):
+        strategy = ctx["dependencies"]["cuts"]["editing_strategy"]
+        permitted = (
+            strategy["motion_policy"]["enabled"]
+            and assert_motion_permission(explicitly_enabled=auto_motions)
+        )
+        if not permitted:
             return {"layers": [], "disabled_by_style_default": True}
         direction = ctx["dependencies"]["director"]["direction"]
         duration = ctx["dependencies"]["cuts"]["duration"]
@@ -66,8 +73,10 @@ def build_executors(*, reference_folder=None, output_dir, lut=None, music=None,
         brief_result = await ask_ai(
             "Return JSON object with a layers array. Each layer has start and end "
             "seconds on the edited timeline, title (max 65 chars), subtitle "
-            "(max 100 chars), and accent (hex). Keep typography sparse and readable.",
-            {"direction": direction, "duration": duration})
+            "(max 100 chars), and accent (hex). Keep typography sparse and readable. "
+            "Do not invent claims, names, numbers or visual assets.",
+            {"direction": direction, "duration": duration,
+             "editing_strategy": strategy})
         layers = await generate(brief_result.get("layers", []),
                                 output / "motion-assets", duration)
         return {"layers": layers}
