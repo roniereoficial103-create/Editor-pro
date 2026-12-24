@@ -1,47 +1,64 @@
 # Editor Pro
 
-Projeto do Daniell Santtos (@roniereooficial) — editor de vídeo autônomo.
+Projeto de editor de vídeo autônomo. O objetivo é receber vídeos brutos e referências e produzir uma edição profissional por meio de um pipeline próprio, sem depender de CapCut, Premiere ou DaVinci.
 
-## Objetivo
-Um editor que trabalha sozinho: recebe o vídeo (ou um tema) e devolve editado/gerado
-no estilo das referências do Daniell, sem ele montar nada na mão.
+## Estilos de referência
 
-## Estilos de referência (seguir à risca)
-1. **Vanta Motions (kinetic typography)** — fundo preto/branco alternando, frase pequena
-   à esquerda acumulando palavra a palavra, ponto laranja viajando sobre a frase,
-   círculo de transição, marca construindo letra a letra com play no "O", lockup final.
-2. **Editorial Verde** — fundo papel #F1EDEC, apoio pequeno, palavra-chave gigante em
-   serifada itálica verde #08794F com blur-in, círculo pontilhado, brilhos, cartão polaroid,
-   imagens geradas (fachada ilustrada animada).
-3. **Ágil V13** — Jost maiúscula espaçada + Bodoni Moda Bold, branco/azul-claro,
-   fundo estúdio azul, fecho em círculo com CTA.
+1. **Vanta Motions (kinetic typography)** — fundos preto/branco alternados, frase pequena à esquerda acumulando palavra a palavra, ponto laranja, círculo de transição, marca construída letra a letra e lockup final.
+2. **Editorial Verde** — fundo papel #F1EDEC, palavra-chave serifada itálica verde #08794F, blur-in, círculo pontilhado, brilhos, cartão polaroid e imagens geradas.
+3. **Ágil V13** — Jost maiúscula espaçada + Bodoni Moda Bold, branco/azul-claro, fundo estúdio azul e CTA.
 
-## Regras
-- Dinâmica sempre: nada parado — câmera em push-in, palavras deslizando com overshoot,
-  cenas curtas, transições com punch.
-- Gerar as próprias imagens (ilustração por código); não depender de upload.
-- Texto sempre cabe na tela; rosto livre quando houver pessoa.
-- Mostrar prévia antes de pedir teste; versão visível na página (cache).
+Regras editoriais: movimento contínuo, push-in, palavras com overshoot, cenas curtas, transições com punch, texto legível e rostos livres.
 
-## Estado atual
-Versão web em https://roniereoficial103-create.github.io/EDITOR-DE-VIDEOS/
-(repositório EDITOR-DE-VIDEOS). Este repositório é a evolução profissional.
+## Arquitetura
 
-## Código incluído neste repositório
-- `index.html` — gerador web v21 (Vanta + Editorial Verde, imagens geradas por código,
-  câmera em push-in com pan, ilustração diferente por cena). É a versão mais recente,
-  ainda não publicada no site do EDITOR-DE-VIDEOS.
-- `editor.py` — pipeline CLI (transcrição, legendas, plaquinhas, motions).
-- `estilo.md` e `referencia/` — bíblia de referência, guia V13, inventário da pasta
-  "Refrrencia de vido", mapa de efeitos e Motion Editorial Verde. Ler antes de codar.
+- `agents.py`: orquestrador dos nove agentes e dependências.
+- `agent_runtime.py`: executores que conectam agentes aos módulos reais.
+- `run_agents.py`: entrada CLI para iniciar um job e salvar `agent-report.json`.
+- `speech_edit.py` / `timeline.py`: transcrição, intervalos de fala, validação de cortes e remapeamento de legendas.
+- `director.py` / `source_analysis.py` / `reference_analysis.py`: análise visual e planejamento editorial.
+- `assembly.py` / `finishing.py`: montagem, LUT e mixagem de áudio.
+- `motion_generator.py` / `motion_layers.py` / `remotion/`: geração e composição de motion graphics.
+- `caption_render.py`: legendas sincronizadas.
+- `quality.py`: verificação técnica do arquivo exportado; aprovação editorial humana continua separada.
 
-## Pendência conhecida (22 dez 2026)
-Daniell achou a geração pouco dinâmica e pouco parecida com o vídeo de referência.
-A v21 ataca isso (push-in/pan, cenas curtas, palavra deslizando). Conferir frames
-renderizados contra a referência antes de pedir novo teste a ele.
+## Requisitos
 
-## Novos módulos de agentes
-- `agents.py`: orquestra nove agentes com dependências, paralelismo e estados reais de execução.
-- `media.py`: operações FFmpeg/FFprobe para cortes, filtros de cor, áudio e prévias 4K.
+- Python 3.10 ou superior.
+- FFmpeg e FFprobe disponíveis no PATH.
+- Node.js e npm para renderização Remotion.
+- Dependências Python instaladas com `pip install -r requirements.txt`.
+- Dependências Remotion instaladas em `remotion/` com `npm install`.
+- Variáveis de ambiente `EDITOR_AI_API_KEY` e `EDITOR_AI_MODEL`. Opcionalmente, `EDITOR_AI_URL` para um endpoint compatível com a API Chat Completions.
 
-Requisitos: Python 3.10+, FFmpeg e FFprobe. Os executores de IA, integração Drive, composição de motions, interface e testes de ponta a ponta ainda precisam ser integrados. Não publicar credenciais ou vídeos de clientes neste repositório público.
+O runtime usa um provedor de IA compatível com Chat Completions para planejamento e análise visual. Não coloque chaves de API no repositório.
+
+## Execução local
+
+As referências precisam estar em uma pasta local com vídeos `.mp4`, `.mov`, `.mkv` ou `.webm`. A integração com Google Drive ainda não está implementada neste runtime.
+
+Exemplo:
+
+```bash
+python run_agents.py video1.mp4 video2.mp4 \
+  --references ./referencias \
+  --output ./saida \
+  --instructions "Edição dinâmica, preservar a fala e seguir o estilo Editorial Verde"
+```
+
+Opções:
+- `--lut caminho/grade.cube`: LUT opcional.
+- `--music caminho/trilha.mp3`: trilha opcional.
+- `--horizontal`: exporta em 3840x2160 em vez de vertical 2160x3840.
+- `--no-motion`: desativa a geração automática de motion.
+- `--no-captions`: desativa a renderização das legendas.
+
+Saídas esperadas em `--output`: `assembly.mp4`, `finished.mp4`, `master.mp4`, `preview.mp4`, assets de motion e `agent-report.json`, conforme os recursos habilitados.
+
+## Estado e limitações
+
+O código dos nove executores e da CLI está no repositório, mas isso não significa que o pipeline esteja validado de ponta a ponta. Ainda é necessário instalar dependências, configurar o provedor de IA, executar com mídia real e corrigir falhas encontradas nos renders. A checagem técnica não substitui revisão editorial humana.
+
+A análise de referências e dos vídeos de origem usa amostras de frames estáticos; não deve ser interpretada como análise completa de movimento contínuo ou áudio das referências.
+
+A interface web, a integração autenticada com Drive, a execução em nuvem e os testes end-to-end ainda precisam ser integrados. Não publique credenciais nem vídeos de clientes neste repositório.
