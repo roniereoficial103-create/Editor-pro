@@ -181,7 +181,7 @@ def main():
     parser.add_argument("--host",default="127.0.0.1");parser.add_argument("--port",type=int,default=8765)
     args=parser.parse_args()
     local_hosts = {"127.0.0.1", "localhost", "::1"}
-    if args.host not in local_hosts:
+    if args.host not in local_hosts and os.environ.get("CODESPACES") != "true":
         if os.environ.get("EDITOR_PRO_ALLOW_PUBLIC") != "1":
             raise SystemExit("Host público exige EDITOR_PRO_ALLOW_PUBLIC=1.")
         if not os.environ.get("STUDIO_ACCESS_PASSWORD"):
