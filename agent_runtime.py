@@ -13,6 +13,7 @@ from quality import inspect_render
 from reference_analysis import analyze_folder
 from speech_edit import plan_speech
 from static_art_direction import build_art_direction
+from agent_knowledge import get_agent_policy, assert_motion_permission
 
 
 def build_executors(*, reference_folder, output_dir, lut=None, music=None,
@@ -35,7 +36,11 @@ def build_executors(*, reference_folder, output_dir, lut=None, music=None,
 
     async def art_direction(ctx):
         direction = ctx["dependencies"]["director"]["direction"]
-        return build_art_direction(direction, style=ctx["style"])
+        policy = get_agent_policy()
+        result = build_art_direction(direction, style=ctx["style"])
+        result["knowledge_policy"] = policy
+        result["knowledge_sources"] = ["manual-mestre", "kit-edicao"]
+        return result
 
     async def cuts(ctx):
         planned = ctx["dependencies"]["director"]
@@ -49,7 +54,7 @@ def build_executors(*, reference_folder, output_dir, lut=None, music=None,
         return {"lut": lut_path, "vertical": vertical}
 
     async def motion(ctx):
-        if not auto_motions:
+        if not assert_motion_permission(explicitly_enabled=auto_motions):
             return {"layers": [], "disabled_by_style_default": True}
         plan = ctx["dependencies"]["director"]["direction"]
         duration = ctx["dependencies"]["cuts"]["duration"]
