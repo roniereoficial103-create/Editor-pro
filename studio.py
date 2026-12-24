@@ -4,6 +4,8 @@ Run with: python studio.py --host 127.0.0.1 --port 8765
 Keep this server bound to localhost; it is not an internet-facing service.
 """
 import argparse
+import base64
+import hmac
 import json
 import mimetypes
 import os
@@ -101,6 +103,22 @@ def execute_job(job_id, sources, instructions):
         write_status(job_id,status="failed",message="Não foi possível concluir",error=str(exc))
 
 class Handler(BaseHTTPRequestHandler):
+    def authorized(self):
+        password = os.environ.get("STUDIO_ACCESS_PASSWORD", "")
+        if not password:
+            if os.environ.get("EDITOR_PRO_ALLOW_PUBLIC") == "1":
+                self.send_error(503, "STUDIO_ACCESS_PASSWORD is required")
+                return False
+            return True
+        expected = "Basic " + base64.b64encode(("editor:" + password).encode()).decode()
+        if hmac.compare_digest(self.headers.get("Authorization", ""), expected):
+            return True
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="Editor Pro Studio"')
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return False
+
     def send_json(self, data, status=200):
         body=json.dumps(data,ensure_ascii=False).encode()
         self.send_response(status);self.send_header("Content-Type","application/json; charset=utf-8")
@@ -108,6 +126,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers();self.wfile.write(body)
 
     def do_GET(self):
+        if not self.authorized(): return
         route=urlparse(self.path)
         if route.path=="/":
             body=PAGE.encode();self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
@@ -126,6 +145,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        if not self.authorized(): return
         if urlparse(self.path).path!="/run":self.send_error(404);return
         length=int(self.headers.get("Content-Length","0"))
         if length<=0 or length>2*1024*1024*1024:
@@ -160,8 +180,12 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host",default="127.0.0.1");parser.add_argument("--port",type=int,default=8765)
     args=parser.parse_args()
-    if args.host not in {"127.0.0.1","localhost","::1"}:
-        raise SystemExit("Por segurança, o Studio só pode escutar em localhost.")
+    local_hosts = {"127.0.0.1", "localhost", "::1"}
+    if args.host not in local_hosts:
+        if os.environ.get("EDITOR_PRO_ALLOW_PUBLIC") != "1":
+            raise SystemExit("Host público exige EDITOR_PRO_ALLOW_PUBLIC=1.")
+        if not os.environ.get("STUDIO_ACCESS_PASSWORD"):
+            raise SystemExit("Defina STUDIO_ACCESS_PASSWORD antes de expor o Studio.")
     DATA.mkdir(parents=True,exist_ok=True)
     print(f"Editor Pro Studio: http://127.0.0.1:{args.port}")
     ThreadingHTTPServer((args.host,args.port),Handler).serve_forever()
