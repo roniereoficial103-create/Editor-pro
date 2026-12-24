@@ -45,6 +45,9 @@ def build_art_direction(direction, style="static"):
     if not isinstance(cuts, list) or not cuts:
         raise ValueError("Director must provide a non-empty cuts list")
 
+    briefs = direction.get("scene_briefs", [])
+    if briefs is not None and not isinstance(briefs, list):
+        raise ValueError("scene_briefs must be a list")
     scenes = []
     for index, cut in enumerate(cuts):
         if not isinstance(cut, dict):
@@ -52,14 +55,19 @@ def build_art_direction(direction, style="static"):
         start, end = float(cut["start"]), float(cut["end"])
         if start < 0 or end <= start:
             raise ValueError(f"Invalid cut interval at index {index}")
+        brief = briefs[index] if index < len(briefs) and isinstance(briefs[index], dict) else {}
+        headline = str(brief.get("headline", "")).strip()[:65]
+        supporting_image = brief.get("supporting_image", "monochrome-if-needed")
+        if supporting_image not in {"monochrome-if-needed", "none", "verified-source"}:
+            supporting_image = "monochrome-if-needed"
         scenes.append({
             "scene": index + 1,
             "source": cut["source"],
             "source_start": start,
             "source_end": end,
             "layout": "presenter-led-editorial-collage",
-            "headline": "",
-            "supporting_image": "monochrome-if-needed",
+            "headline": headline,
+            "supporting_image": supporting_image,
             "paper_layer": "torn-edge",
             "accent_color": profile["palette"]["accent"],
             "static_only": True,
@@ -72,4 +80,4 @@ def build_art_direction(direction, style="static"):
         })
     return {"style": profile, "scenes": scenes, "rendered": False,
             "status": "design-spec-ready",
-            "next_step": "Implement static layer renderer and visual QA."}
+            "next_step": "Render static layers and run visual QA."}
