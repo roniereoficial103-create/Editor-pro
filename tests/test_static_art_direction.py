@@ -32,5 +32,26 @@ class StaticArtDirectionTests(unittest.TestCase):
             build_art_direction({"cuts": []})
 
 
+    def test_uses_verified_scene_headlines_without_inventing_images(self):
+        result = build_art_direction({
+            "cuts": [{"source": 0, "start": 0.0, "end": 4.0}],
+            "scene_briefs": [{
+                "headline": "GIRO DE NOTÍCIAS",
+                "supporting_image": "verified-source",
+            }],
+        })
+        scene = result["scenes"][0]
+        self.assertEqual(scene["headline"], "GIRO DE NOTÍCIAS")
+        self.assertEqual(scene["supporting_image"], "verified-source")
+        self.assertTrue(scene["static_only"])
+
+    def test_rejects_invalid_scene_brief_container(self):
+        with self.assertRaises(ValueError):
+            build_art_direction({
+                "cuts": [{"source": 0, "start": 0.0, "end": 2.0}],
+                "scene_briefs": {},
+            })
+
+
 if __name__ == "__main__":
     unittest.main()
