@@ -15,7 +15,7 @@ from copy import deepcopy
 KNOWLEDGE_SOURCES = (
     {
         "id": "manual-mestre",
-        "file": "COMECE-AQUI.md",
+        "file": "COMECE-AQUI.md.txt",
         "role": "normative",
         "priority": 1,
         "use": "briefing, source inspection, story, timeline, composition, "
