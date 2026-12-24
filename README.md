@@ -1,61 +1,78 @@
 # Editor Pro
 
-Projeto de editor de vídeo autônomo. Recebe vídeos brutos e referências e produz uma edição profissional por meio de um pipeline próprio.
+Projeto de editor de vídeo autônomo. Recebe vídeos brutos e produz uma edição profissional por meio de um pipeline próprio.
 
 ## Estilo padrão: Colagem editorial estática
 
 O perfil padrão é **static-editorial**: colagem vertical, fundo preto texturizado, recortes de papel rasgado, contraste preto/branco/vermelho, apresentador em destaque, imagens de apoio em preto e branco e tipografia editorial forte. Motion e animações ficam desativados por padrão.
 
-Para habilitar motions em um job, isso precisa ser uma decisão explícita de configuração. A aprovação editorial continua humana.
+## Arquitetura de IA
+
+O projeto separa os agentes da origem da inteligência:
+
+- **ChatGPT (principal, quando executado dentro de uma integração anfitriã):** a aplicação anfitriã registra a ponte com `register_chatgpt_bridge()` e fornece a função de planejamento. Isso não reutiliza a assinatura do ChatGPT nem transforma esta conversa em uma API.
+- **Contas auxiliares:** provedores compatíveis com a API Chat Completions podem ser configurados como contas nomeadas, cada uma com sua própria URL, modelo e chave.
+- **Fallback independente:** o modo `openai_compatible` usa as variáveis genéricas já existentes.
+- As contas auxiliares só são usadas quando selecionadas explicitamente em `EDITOR_AI_PROVIDER`. Não há envio automático para várias IAs.
+- Chaves ficam no ambiente/gerenciador de segredos do host, nunca no repositório.
+- Todos os resultados continuam sujeitos às regras dos dois bancos de conhecimento aprovados, às validações do projeto e à aprovação editorial humana.
+
+Exemplo de conta auxiliar chamada `muse` (nomes são configuráveis):
+
+```bash
+EDITOR_AI_PROVIDER=account:muse
+EDITOR_AI_ACCOUNT_MUSE_API_KEY=...
+EDITOR_AI_ACCOUNT_MUSE_MODEL=...
+EDITOR_AI_ACCOUNT_MUSE_URL=https://provider.example/v1/chat/completions
+```
+
+Para usar a ponte ChatGPT, a aplicação anfitriã deve executar algo equivalente a:
+
+```python
+from ai_provider import register_chatgpt_bridge
+register_chatgpt_bridge(chatgpt_host_planner)
+```
+
+A função `chatgpt_host_planner(goal, context, frames)` deve retornar um dicionário de planejamento. O repositório, sozinho, não pode chamar a IA interna desta conversa: essa ligação precisa existir na aplicação que hospeda os agentes. Sem ela, selecionar `EDITOR_AI_PROVIDER=chatgpt` retorna um erro explícito, em vez de fingir que está conectado.
 
 ## Arquitetura de agentes
 
 - `agents.py`: orquestrador e dependências.
 - `agent_runtime.py`: executores concretos.
-- `static_art_direction.py`: perfil visual estático e briefs por cena.
-- `static_graphics.py`: renderização Pillow de overlays editoriais estáticos (textura periférica, papel rasgado, rótulos e acentos vermelhos).
+- `ai_provider.py`: roteador de provedores e ponte anfitriã.
+- `agent_knowledge.py`: regras operacionais dos dois bancos aprovados.
+- `static_art_direction.py`: perfil visual e briefs por cena.
+- `static_graphics.py`: renderização Pillow de overlays editoriais estáticos.
 - `run_agents.py`: entrada CLI e relatório.
 - `speech_edit.py` / `timeline.py`: transcrição, cortes e remapeamento de legendas.
 - `director.py` / `source_analysis.py` / `reference_analysis.py`: análise e planejamento.
 - `assembly.py` / `finishing.py`: montagem e finalização.
-- `motion_generator.py` / `motion_layers.py` / `remotion/`: motions opcionais.
 - `caption_render.py`: legendas sincronizadas.
 - `quality.py`: verificação técnica; aprovação editorial humana permanece separada.
 
 ## Fluxo
 
-1. Referências são analisadas.
-2. Diretor planeja a narrativa e os cortes.
-3. Diretor de arte estático cria um brief por cena.
-4. Cortes, cor, som, legendas e motion opcional são preparados.
+1. Inspeção dos vídeos-fonte.
+2. Diretor planeja narrativa e cortes com a IA selecionada.
+3. Diretor de arte cria briefs estáticos.
+4. Cortes, cor, som e legendas são preparados; motion segue desativado.
 5. Montagem renderiza o master.
 6. Revisor técnico gera prévia e relatório.
 
-**Renderização estática:** a montagem agora aplica um overlay gráfico PNG por corte, com textura discreta nas bordas, placa de papel rasgado, identificação editorial e acentos vermelhos. O overlay é uma camada estática, sem keyframes, zooms ou animações. O apresentador continua sendo o vídeo original; esta etapa ainda não faz remoção automática de fundo, recorte de pessoa nem busca de imagens de apoio. Esses recursos precisam de módulos próprios e revisão visual.
+A montagem estática usa overlays PNG por corte. O apresentador continua sendo o vídeo original; remoção automática de fundo, recorte de pessoa e busca de imagens de apoio ainda não estão implementados.
 
-## Requisitos
+## Requisitos e execução
 
-- Python 3.10 ou superior.
-- FFmpeg e FFprobe no PATH.
-- Node.js e npm para Remotion, somente se motions forem habilitados.
-- Dependências Python: `pip install -r requirements.txt`.
-- Variáveis `EDITOR_AI_API_KEY` e `EDITOR_AI_MODEL`; opcionalmente `EDITOR_AI_URL`.
-
-Não coloque chaves de API no repositório.
-
-## Execução local
-
-Os vídeos de referência externos são opcionais. Sem essa pasta, o agente usa apenas os dois bancos de conhecimento aprovados e inspeciona os vídeos-fonte fornecidos. Se você passar `--references`, a pasta deve conter vídeos `.mp4`, `.mov`, `.mkv` ou `.webm`.
+- Python 3.10 ou superior; FFmpeg e FFprobe no PATH.
+- Dependências: `pip install -r requirements.txt`.
+- Para execução standalone, configure um provedor API conforme acima.
+- Os vídeos de referência externos são opcionais.
 
 ```bash
-python run_agents.py video1.mp4 video2.mp4 \
-  --references ./referencias \
-  --output ./saida \
+python run_agents.py video1.mp4 video2.mp4 --output ./saida \
   --instructions "Colagem editorial estática, preservar a fala e manter o apresentador em destaque"
 ```
 
-O perfil estático é o padrão. `--references ./referencias` é opcional. `--enable-motion` habilita layers de motion explicitamente; não use motions como substituto do renderizador de colagem estática. O pipeline exige `EDITOR_AI_API_KEY` e `EDITOR_AI_MODEL` para análise e planejamento.
-
 ## Segurança e validação
 
-Credenciais são lidas do ambiente de execução. Não registre tokens, chaves ou conteúdo sensível nos logs. Execute os testes com `python -m unittest discover -s . -p 'test_*.py'`. O pipeline completo ainda exige testes com mídia real e revisão humana.
+Não registre tokens, chaves ou conteúdo sensível nos logs. Execute `python -m unittest discover -s . -p 'test_*.py'`. Testes automatizados não substituem validação com mídia real e revisão humana.
