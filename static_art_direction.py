@@ -19,8 +19,8 @@ STATIC_EDITORIAL = {
         "format": "vertical-collage",
         "background_texture": "subtle-black-paper",
         "paper_edges": "torn-paper",
-        "presenter": "dominant-cutout",
-        "support_images": "black-and-white",
+        "presenter": "dominant-original-footage",
+        "support_images": "verified-source-only",
         "graphic_accents": "red",
         "typography": "large-bold-editorial",
         "face_safe_area": True,
@@ -59,7 +59,7 @@ def build_art_direction(direction, style="static"):
         headline = str(brief.get("headline", "")).strip()[:65]
         supporting_image = brief.get("supporting_image", "none")
         if supporting_image not in {"monochrome-if-needed", "none", "verified-source"}:
-            supporting_image = "monochrome-if-needed"
+            supporting_image = "none"
         scenes.append({
             "scene": index + 1,
             "source": cut["source"],
