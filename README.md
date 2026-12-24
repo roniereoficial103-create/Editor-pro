@@ -101,3 +101,16 @@ A configuração prepara o deploy, mas não cria a conta nem publica o serviço 
 ## Segurança e validação
 
 Não registre tokens, chaves ou conteúdo sensível nos logs. Execute `python -m unittest discover -s . -p 'test_*.py'`. Testes automatizados não substituem validação com mídia real e revisão humana.
+
+
+## Abrir pelo GitHub Codespaces
+
+O diretório `.devcontainer/` prepara um ambiente de desenvolvimento com Python 3.11, FFmpeg e as dependências do projeto. Para usar:
+
+1. Abra o repositório no GitHub e selecione a branch `feat/static-editorial-agent-foundation`.
+2. Clique em **Code** → **Codespaces** → **Create codespace on feat/static-editorial-agent-foundation**.
+3. Aguarde a criação do ambiente e a instalação das dependências.
+4. O Studio inicia na porta 8765. Na aba **Ports**, abra o endereço encaminhado do Editor Pro; mantenha a visibilidade da porta como **Private**.
+5. Configure os segredos/variáveis do provedor de IA no ambiente Codespaces antes de iniciar trabalhos que dependam dele.
+
+O Codespaces é um ambiente de desenvolvimento, não uma hospedagem permanente. O uso gratuito depende da cota incluída na conta GitHub e pode exigir habilitação de cobrança quando a cota acabar. O ambiente pode parar por inatividade. Os arquivos em `/tmp/editor-pro-data` são temporários e podem ser perdidos ao recriar o ambiente. Faça download dos resultados importantes antes de encerrar ou recriar o Codespace. O processamento de vídeo pode consumir rapidamente a cota disponível.
