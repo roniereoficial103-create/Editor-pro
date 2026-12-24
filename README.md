@@ -45,7 +45,7 @@ Não coloque chaves de API no repositório.
 
 ## Execução local
 
-As referências devem estar em uma pasta local com vídeos `.mp4`, `.mov`, `.mkv` ou `.webm`.
+Os vídeos de referência externos são opcionais. Sem essa pasta, o agente usa apenas os dois bancos de conhecimento aprovados e inspeciona os vídeos-fonte fornecidos. Se você passar `--references`, a pasta deve conter vídeos `.mp4`, `.mov`, `.mkv` ou `.webm`.
 
 ```bash
 python run_agents.py video1.mp4 video2.mp4 \
@@ -54,7 +54,7 @@ python run_agents.py video1.mp4 video2.mp4 \
   --instructions "Colagem editorial estática, preservar a fala e manter o apresentador em destaque"
 ```
 
-O perfil estático é o padrão. `--enable-motion` é a opção explícita para habilitar motions; não use motions como substituto do renderizador de colagem estática.
+O perfil estático é o padrão. `--references ./referencias` é opcional. `--enable-motion` habilita layers de motion explicitamente; não use motions como substituto do renderizador de colagem estática. O pipeline exige `EDITOR_AI_API_KEY` e `EDITOR_AI_MODEL` para análise e planejamento.
 
 ## Segurança e validação
 
