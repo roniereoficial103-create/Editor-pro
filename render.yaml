@@ -17,7 +17,7 @@ services:
         sync: false
       - key: EDITOR_AI_MODEL
         sync: false
-      - key: EDITOR_AI_BASE_URL
+      - key: EDITOR_AI_URL
         sync: false
     disk:
       name: editor-pro-data
