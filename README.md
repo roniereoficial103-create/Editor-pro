@@ -12,7 +12,8 @@ Para habilitar motions em um job, isso precisa ser uma decisão explícita de co
 
 - `agents.py`: orquestrador e dependências.
 - `agent_runtime.py`: executores concretos.
-- `static_art_direction.py`: perfil visual estático e briefs por cena.\n- `static_graphics.py`: renderização Pillow de overlays editoriais estáticos (textura periférica, papel rasgado, rótulos e acentos vermelhos).
+- `static_art_direction.py`: perfil visual estático e briefs por cena.
+- `static_graphics.py`: renderização Pillow de overlays editoriais estáticos (textura periférica, papel rasgado, rótulos e acentos vermelhos).
 - `run_agents.py`: entrada CLI e relatório.
 - `speech_edit.py` / `timeline.py`: transcrição, cortes e remapeamento de legendas.
 - `director.py` / `source_analysis.py` / `reference_analysis.py`: análise e planejamento.
