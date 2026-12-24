@@ -85,6 +85,17 @@ Acesse `http://127.0.0.1:8765`. O Studio aceita vários vídeos, instruções ed
 
 Para mudar a porta: `python studio.py --port 9000`. Para escolher outra pasta de dados, defina `EDITOR_PRO_DATA`.
 
+## Publicação como site
+
+O repositório inclui `Dockerfile` e `render.yaml` para publicar o Studio como serviço web no Render. O serviço precisa de armazenamento persistente para os vídeos e resultados, FFmpeg no container e senha de acesso.
+
+1. Conecte o repositório ao Render e crie um Blueprint usando `render.yaml`.
+2. Antes de publicar, defina `STUDIO_ACCESS_PASSWORD` e as credenciais do provedor de IA no painel de variáveis secretas.
+3. Mantenha `EDITOR_PRO_ALLOW_PUBLIC=1`; o servidor recusa iniciar em endereço público sem senha.
+4. O Render fornecerá o endereço HTTPS do site após a implantação.
+
+A publicação e o armazenamento persistente dependem de uma conta e de um plano do provedor de hospedagem. O arquivo de configuração prepara o deploy, mas não cria a conta nem ativa um serviço externo por conta própria.
+
 ## Segurança e validação
 
 Não registre tokens, chaves ou conteúdo sensível nos logs. Execute `python -m unittest discover -s . -p 'test_*.py'`. Testes automatizados não substituem validação com mídia real e revisão humana.
