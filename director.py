@@ -9,7 +9,7 @@ async def direct(sources, speech, references, instructions=""):
     durations=[float((await probe(s))["format"]["duration"]) for s in sources]
     visual=await analyze_sources(sources)
     result=await plan(
-        "Create an editorial timeline using the reference style and source transcripts. Return JSON with cuts (source integer, start and end seconds), rationale, motion briefs and sound briefs. Preserve complete spoken words. Prefer well-framed, well-lit shots based on visual observations; do not claim unsampled frames were inspected. Do not invent footage or claim visual stability without evidence.",
+        "Create an editorial timeline using the reference style and source transcripts. Return JSON with cuts (source integer, start and end seconds), rationale, motion briefs, sound briefs, and scene_briefs (one per cut; each has a concise headline of at most 65 characters and supporting_image set to none unless a relevant asset is actually present in the supplied reference/source material). Preserve complete spoken words. Prefer well-framed, well-lit shots based on visual observations; do not claim unsampled frames were inspected. Do not invent footage, names, numbers, allegations, visual assets, or claim visual stability without evidence. Headlines must be supported by the supplied transcript and must preserve uncertainty for allegations or ongoing investigations.",
         {"durations":durations,"transcripts":speech["source_transcripts"],
          "candidate_cuts":speech["cuts"],"references":references,"visual_observations":visual,
          "user_instructions":instructions,
