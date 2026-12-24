@@ -116,6 +116,10 @@ class Handler(BaseHTTPRequestHandler):
             from urllib.parse import parse_qs
             job_id=parse_qs(route.query).get("id",[""])[0]
             with LOCK: data=JOBS.get(job_id)
+            progress_path = DATA / job_id / "progress.json"
+            if progress_path.exists():
+                try: data = json.loads(progress_path.read_text(encoding="utf-8"))
+                except (OSError, ValueError): pass
             if data is None:self.send_json({"error":"Trabalho não encontrado"},404)
             else:self.send_json(data)
             return
