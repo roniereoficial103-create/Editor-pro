@@ -1,8 +1,4 @@
-"""Concrete executors connecting the nine-agent graph to the media pipeline.
-
-Reference files must already exist in a local directory. No cloud-drive credentials
-or external editing application are required by this runtime.
-"""
+"""Concrete executors connecting the agent graph to the media pipeline."""
 from pathlib import Path
 
 from agents import AGENTS
@@ -16,10 +12,11 @@ from motion_layers import composite
 from quality import inspect_render
 from reference_analysis import analyze_folder
 from speech_edit import plan_speech
+from static_art_direction import build_art_direction
 
 
 def build_executors(*, reference_folder, output_dir, lut=None, music=None,
-                    vertical=True, auto_motions=True, captions=True):
+                    vertical=True, auto_motions=False, captions=True):
     references_path = Path(reference_folder).expanduser().resolve(strict=True)
     output = Path(output_dir).expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -36,18 +33,24 @@ def build_executors(*, reference_folder, output_dir, lut=None, music=None,
             ctx["instructions"])
         return {"speech": speech, "direction": direction}
 
+    async def art_direction(ctx):
+        direction = ctx["dependencies"]["director"]["direction"]
+        return build_art_direction(direction, style=ctx["style"])
+
     async def cuts(ctx):
         planned = ctx["dependencies"]["director"]
+        art = ctx["dependencies"]["art_direction"]
         return {"cuts": planned["direction"]["cuts"],
                 "words": planned["direction"]["words"],
-                "duration": sum(c["end"] - c["start"] for c in planned["direction"]["cuts"])}
+                "duration": sum(c["end"] - c["start"] for c in planned["direction"]["cuts"]),
+                "art_direction": art}
 
     async def color(ctx):
         return {"lut": lut_path, "vertical": vertical}
 
     async def motion(ctx):
         if not auto_motions:
-            return {"layers": []}
+            return {"layers": [], "disabled_by_style_default": True}
         plan = ctx["dependencies"]["director"]["direction"]
         duration = ctx["dependencies"]["cuts"]["duration"]
         from ai_provider import plan as ask_ai
@@ -64,8 +67,7 @@ def build_executors(*, reference_folder, output_dir, lut=None, music=None,
         return {"music": music_path, "music_gain": 0.10}
 
     async def captions_agent(ctx):
-        return {"words": ctx["dependencies"]["cuts"]["words"],
-                "enabled": captions}
+        return {"words": ctx["dependencies"]["cuts"]["words"], "enabled": captions}
 
     async def assembly_agent(ctx):
         cut_plan = ctx["dependencies"]["cuts"]
@@ -94,7 +96,9 @@ def build_executors(*, reference_folder, output_dir, lut=None, music=None,
             shutil.copyfile(current, output / "master.mp4")
             current = str(output / "master.mp4")
         return {"path": current, "duration": assembled["duration"],
-                "cuts": assembled["cuts"]}
+                "cuts": assembled["cuts"],
+                "art_direction": cut_plan["art_direction"],
+                "static_graphics_rendered": False}
 
     async def quality_agent(ctx):
         rendered = ctx["dependencies"]["assembly"]
@@ -109,10 +113,9 @@ def build_executors(*, reference_folder, output_dir, lut=None, music=None,
                 "note": "Aprovação editorial humana ainda é necessária."}
 
     executors = {
-        "references": references, "director": director, "cuts": cuts,
-        "color": color, "motion": motion, "sound": sound,
-        "captions": captions_agent, "assembly": assembly_agent,
-        "quality": quality_agent,
+        "references": references, "director": director, "art_direction": art_direction,
+        "cuts": cuts, "color": color, "motion": motion, "sound": sound,
+        "captions": captions_agent, "assembly": assembly_agent, "quality": quality_agent,
     }
     if set(executors) != set(AGENTS):
         raise RuntimeError("Executor map does not match the agent graph")
