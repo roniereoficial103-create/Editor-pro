@@ -12,7 +12,7 @@ Para habilitar motions em um job, isso precisa ser uma decisão explícita de co
 
 - `agents.py`: orquestrador e dependências.
 - `agent_runtime.py`: executores concretos.
-- `static_art_direction.py`: perfil visual estático e briefs por cena.
+- `static_art_direction.py`: perfil visual estático e briefs por cena.\n- `static_graphics.py`: renderização Pillow de overlays editoriais estáticos (textura periférica, papel rasgado, rótulos e acentos vermelhos).
 - `run_agents.py`: entrada CLI e relatório.
 - `speech_edit.py` / `timeline.py`: transcrição, cortes e remapeamento de legendas.
 - `director.py` / `source_analysis.py` / `reference_analysis.py`: análise e planejamento.
@@ -30,7 +30,7 @@ Para habilitar motions em um job, isso precisa ser uma decisão explícita de co
 5. Montagem renderiza o master.
 6. Revisor técnico gera prévia e relatório.
 
-**Limitação desta etapa:** o agente de direção de arte já produz briefs estruturados e os inclui no relatório de montagem, mas a composição gráfica estática ainda não é renderizada sobre o vídeo. Essa é a próxima etapa de implementação. Não apresentar o brief como se fosse um render concluído.
+**Renderização estática:** a montagem agora aplica um overlay gráfico PNG por corte, com textura discreta nas bordas, placa de papel rasgado, identificação editorial e acentos vermelhos. O overlay é uma camada estática, sem keyframes, zooms ou animações. O apresentador continua sendo o vídeo original; esta etapa ainda não faz remoção automática de fundo, recorte de pessoa nem busca de imagens de apoio. Esses recursos precisam de módulos próprios e revisão visual.
 
 ## Requisitos
 
