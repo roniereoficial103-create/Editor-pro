@@ -6,6 +6,8 @@ Keep this server bound to localhost; it is not an internet-facing service.
 import argparse
 import base64
 import hmac
+import io
+import zipfile
 import json
 import mimetypes
 import os
@@ -119,6 +121,20 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         return False
 
+    def end_headers(self):
+        origin = self.headers.get("Origin", "")
+        allowed = os.environ.get("EDITOR_PRO_CORS_ORIGIN", "https://roniereoficial103-create.github.io")
+        if origin == allowed:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        super().end_headers()
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.end_headers()
+
     def send_json(self, data, status=200):
         body=json.dumps(data,ensure_ascii=False).encode()
         self.send_response(status);self.send_header("Content-Type","application/json; charset=utf-8")
@@ -131,6 +147,27 @@ class Handler(BaseHTTPRequestHandler):
         if route.path=="/":
             body=PAGE.encode();self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
             self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
+        if route.path=="/download":
+            from urllib.parse import parse_qs
+            job_id=parse_qs(route.query).get("id",[""])[0]
+            with LOCK: data=JOBS.get(job_id)
+            progress_path=DATA/job_id/"progress.json"
+            if progress_path.exists():
+                try: data=json.loads(progress_path.read_text(encoding="utf-8"))
+                except (OSError,ValueError): pass
+            output=Path(data.get("output","")) if data and data.get("output") else None
+            if not output or not output.is_dir() or DATA not in output.parents:
+                self.send_json({"error":"Resultado ainda não disponível."},404);return
+            archive=io.BytesIO()
+            with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED) as zf:
+                for item in output.rglob("*"):
+                    if item.is_file(): zf.write(item,item.relative_to(output))
+            body=archive.getvalue()
+            self.send_response(200)
+            self.send_header("Content-Type","application/zip")
+            self.send_header("Content-Disposition",f'attachment; filename="editor-pro-{job_id}.zip"')
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers();self.wfile.write(body);return
         if route.path=="/status":
             from urllib.parse import parse_qs
             job_id=parse_qs(route.query).get("id",[""])[0]
