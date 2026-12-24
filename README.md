@@ -58,4 +58,4 @@ O perfil estático é o padrão. `--references ./referencias` é opcional. `--en
 
 ## Segurança e validação
 
-Credenciais são lidas do ambiente de execução. Não registre tokens, chaves ou conteúdo sensível nos logs. Execute os testes com `python -m unittest discover -s tests`. O pipeline completo ainda exige testes com mídia real e revisão humana.
+Credenciais são lidas do ambiente de execução. Não registre tokens, chaves ou conteúdo sensível nos logs. Execute os testes com `python -m unittest discover -s . -p 'test_*.py'`. O pipeline completo ainda exige testes com mídia real e revisão humana.
