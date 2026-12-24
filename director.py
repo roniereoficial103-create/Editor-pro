@@ -3,6 +3,7 @@ from ai_provider import plan
 from timeline import validate_cuts, remap_words
 from media import probe
 from source_analysis import analyze_sources
+from agent_knowledge import get_agent_policy, get_knowledge_sources
 
 async def direct(sources, speech, references, instructions=""):
     durations=[float((await probe(s))["format"]["duration"]) for s in sources]
@@ -11,7 +12,11 @@ async def direct(sources, speech, references, instructions=""):
         "Create an editorial timeline using the reference style and source transcripts. Return JSON with cuts (source integer, start and end seconds), rationale, motion briefs and sound briefs. Preserve complete spoken words. Prefer well-framed, well-lit shots based on visual observations; do not claim unsampled frames were inspected. Do not invent footage or claim visual stability without evidence.",
         {"durations":durations,"transcripts":speech["source_transcripts"],
          "candidate_cuts":speech["cuts"],"references":references,"visual_observations":visual,
-         "user_instructions":instructions})
+         "user_instructions":instructions,
+         "agent_policy":get_agent_policy(),
+         "approved_knowledge_sources":get_knowledge_sources(),
+         "constraints":{"motion_enabled":False,"do_not_invent_evidence":True,
+                        "preserve_original_speech":True}})
     cuts=validate_cuts(result["cuts"],durations)
     words=[]
     for i,transcript in enumerate(speech["source_transcripts"]):
