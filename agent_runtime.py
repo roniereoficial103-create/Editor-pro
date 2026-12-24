@@ -18,7 +18,7 @@ from agent_knowledge import get_agent_policy, assert_motion_permission
 
 def build_executors(*, reference_folder, output_dir, lut=None, music=None,
                     vertical=True, auto_motions=False, captions=True):
-    references_path = Path(reference_folder).expanduser().resolve(strict=True)
+    references_path = (Path(reference_folder).expanduser().resolve(strict=True)\n                       if reference_folder else None)
     output = Path(output_dir).expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
     lut_path = str(Path(lut).expanduser().resolve(strict=True)) if lut else None
