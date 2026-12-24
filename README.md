@@ -85,16 +85,18 @@ Acesse `http://127.0.0.1:8765`. O Studio aceita vários vídeos, instruções ed
 
 Para mudar a porta: `python studio.py --port 9000`. Para escolher outra pasta de dados, defina `EDITOR_PRO_DATA`.
 
-## Publicação como site
+## Publicação gratuita como site (teste)
 
-O repositório inclui `Dockerfile` e `render.yaml` para publicar o Studio como serviço web no Render. O serviço precisa de armazenamento persistente para os vídeos e resultados, FFmpeg no container e senha de acesso.
+O repositório inclui `Dockerfile` e `render.yaml` para publicar o Studio como serviço web Docker no plano gratuito do Render. A configuração gratuita não inclui disco persistente.
 
-1. Conecte o repositório ao Render e crie um Blueprint usando `render.yaml`.
-2. Antes de publicar, defina `STUDIO_ACCESS_PASSWORD` e as credenciais do provedor de IA no painel de variáveis secretas.
-3. Mantenha `EDITOR_PRO_ALLOW_PUBLIC=1`; o servidor recusa iniciar em endereço público sem senha.
-4. O Render fornecerá o endereço HTTPS do site após a implantação.
+1. Crie uma conta no Render e conecte o repositório GitHub.
+2. Crie um Blueprint usando `render.yaml` e selecione a opção gratuita.
+3. Defina `STUDIO_ACCESS_PASSWORD` e as credenciais do provedor de IA no painel de variáveis secretas. Nunca coloque essas chaves no GitHub ou nesta conversa.
+4. O Render fornecerá um endereço HTTPS após a implantação.
 
-A publicação e o armazenamento persistente dependem de uma conta e de um plano do provedor de hospedagem. O arquivo de configuração prepara o deploy, mas não cria a conta nem ativa um serviço externo por conta própria.
+**Limitações importantes do plano gratuito:** o serviço suspende após 15 minutos sem tráfego e pode levar cerca de um minuto para voltar. O sistema de arquivos é temporário: vídeos enviados e resultados podem desaparecer quando o serviço suspender, reiniciar ou for implantado novamente. Não use essa versão como arquivo permanente nem envie material insubstituível. O plano gratuito tem 512 MB de RAM; processamento de vídeos grandes ou longos pode falhar por falta de memória ou tempo. O plano é adequado apenas para testar com clipes pequenos. A disponibilidade e os limites podem mudar conforme as regras do Render.
+
+A configuração prepara o deploy, mas não cria a conta nem publica o serviço automaticamente. A publicação exige que o usuário entre no Render e autorize a conexão com o GitHub.
 
 ## Segurança e validação
 
