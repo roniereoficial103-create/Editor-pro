@@ -57,7 +57,7 @@ def build_art_direction(direction, style="static"):
             raise ValueError(f"Invalid cut interval at index {index}")
         brief = briefs[index] if index < len(briefs) and isinstance(briefs[index], dict) else {}
         headline = str(brief.get("headline", "")).strip()[:65]
-        supporting_image = brief.get("supporting_image", "monochrome-if-needed")
+        supporting_image = brief.get("supporting_image", "none")
         if supporting_image not in {"monochrome-if-needed", "none", "verified-source"}:
             supporting_image = "monochrome-if-needed"
         scenes.append({
