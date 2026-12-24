@@ -73,6 +73,18 @@ python run_agents.py video1.mp4 video2.mp4 --output ./saida \
   --instructions "Colagem editorial estática, preservar a fala e manter o apresentador em destaque"
 ```
 
+## Interface local do Studio
+
+Para abrir uma interface no navegador e enviar os vídeos ao pipeline:
+
+```bash
+python studio.py
+```
+
+Acesse `http://127.0.0.1:8765`. O Studio aceita vários vídeos, instruções editoriais e mostra o progresso das etapas. Os arquivos enviados ficam na pasta local `studio-data/`; o servidor recusa endereços de rede e foi pensado para uso local, não para exposição pública. Configure previamente o provedor de IA no ambiente. O Studio não conecta automaticamente esta conversa do ChatGPT nem armazena chaves no navegador.
+
+Para mudar a porta: `python studio.py --port 9000`. Para escolher outra pasta de dados, defina `EDITOR_PRO_DATA`.
+
 ## Segurança e validação
 
 Não registre tokens, chaves ou conteúdo sensível nos logs. Execute `python -m unittest discover -s . -p 'test_*.py'`. Testes automatizados não substituem validação com mídia real e revisão humana.
