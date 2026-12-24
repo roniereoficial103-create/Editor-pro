@@ -17,7 +17,7 @@ async def main(args):
         lut=args.lut, music=args.music, vertical=not args.horizontal,
         auto_motions=args.enable_motion, captions=not args.no_captions)
     job = EditingJob(sources=sources, instructions=args.instructions,
-                     reference_folder=str(Path(args.references).expanduser().resolve()),
+                     reference_folder=(str(Path(args.references).expanduser().resolve()) if args.references else ""),
                      style=args.style)
 
     def notify(agent, state):
