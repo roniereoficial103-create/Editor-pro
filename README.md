@@ -1,64 +1,116 @@
 # Editor Pro
 
-Projeto de editor de vídeo autônomo. O objetivo é receber vídeos brutos e referências e produzir uma edição profissional por meio de um pipeline próprio, sem depender de CapCut, Premiere ou DaVinci.
+Projeto de editor de vídeo autônomo. Recebe vídeos brutos e produz uma edição profissional por meio de um pipeline próprio.
 
-## Estilos de referência
+## Estilo padrão: Colagem editorial estática
 
-1. **Vanta Motions (kinetic typography)** — fundos preto/branco alternados, frase pequena à esquerda acumulando palavra a palavra, ponto laranja, círculo de transição, marca construída letra a letra e lockup final.
-2. **Editorial Verde** — fundo papel #F1EDEC, palavra-chave serifada itálica verde #08794F, blur-in, círculo pontilhado, brilhos, cartão polaroid e imagens geradas.
-3. **Ágil V13** — Jost maiúscula espaçada + Bodoni Moda Bold, branco/azul-claro, fundo estúdio azul e CTA.
+O perfil padrão é **static-editorial**: colagem vertical, fundo preto texturizado, recortes de papel rasgado, contraste preto/branco/vermelho, apresentador em destaque, imagens de apoio em preto e branco e tipografia editorial forte. Motion e animações ficam desativados por padrão.
 
-Regras editoriais: movimento contínuo, push-in, palavras com overshoot, cenas curtas, transições com punch, texto legível e rostos livres.
+## Arquitetura de IA
 
-## Arquitetura
+O projeto separa os agentes da origem da inteligência:
 
-- `agents.py`: orquestrador dos nove agentes e dependências.
-- `agent_runtime.py`: executores que conectam agentes aos módulos reais.
-- `run_agents.py`: entrada CLI para iniciar um job e salvar `agent-report.json`.
-- `speech_edit.py` / `timeline.py`: transcrição, intervalos de fala, validação de cortes e remapeamento de legendas.
-- `director.py` / `source_analysis.py` / `reference_analysis.py`: análise visual e planejamento editorial.
-- `assembly.py` / `finishing.py`: montagem, LUT e mixagem de áudio.
-- `motion_generator.py` / `motion_layers.py` / `remotion/`: geração e composição de motion graphics.
-- `caption_render.py`: legendas sincronizadas.
-- `quality.py`: verificação técnica do arquivo exportado; aprovação editorial humana continua separada.
+- **ChatGPT (principal, quando executado dentro de uma integração anfitriã):** a aplicação anfitriã registra a ponte com `register_chatgpt_bridge()` e fornece a função de planejamento. Isso não reutiliza a assinatura do ChatGPT nem transforma esta conversa em uma API.
+- **Contas auxiliares:** provedores compatíveis com a API Chat Completions podem ser configurados como contas nomeadas, cada uma com sua própria URL, modelo e chave.
+- **Fallback independente:** o modo `openai_compatible` usa as variáveis genéricas já existentes.
+- As contas auxiliares só são usadas quando selecionadas explicitamente em `EDITOR_AI_PROVIDER`. Não há envio automático para várias IAs.
+- Chaves ficam no ambiente/gerenciador de segredos do host, nunca no repositório.
+- Todos os resultados continuam sujeitos às regras dos dois bancos de conhecimento aprovados, às validações do projeto e à aprovação editorial humana.
 
-## Requisitos
-
-- Python 3.10 ou superior.
-- FFmpeg e FFprobe disponíveis no PATH.
-- Node.js e npm para renderização Remotion.
-- Dependências Python instaladas com `pip install -r requirements.txt`.
-- Dependências Remotion instaladas em `remotion/` com `npm install`.
-- Variáveis de ambiente `EDITOR_AI_API_KEY` e `EDITOR_AI_MODEL`. Opcionalmente, `EDITOR_AI_URL` para um endpoint compatível com a API Chat Completions.
-
-O runtime usa um provedor de IA compatível com Chat Completions para planejamento e análise visual. Não coloque chaves de API no repositório.
-
-## Execução local
-
-As referências precisam estar em uma pasta local com vídeos `.mp4`, `.mov`, `.mkv` ou `.webm`. A integração com Google Drive ainda não está implementada neste runtime.
-
-Exemplo:
+Exemplo de conta auxiliar chamada `muse` (nomes são configuráveis):
 
 ```bash
-python run_agents.py video1.mp4 video2.mp4 \
-  --references ./referencias \
-  --output ./saida \
-  --instructions "Edição dinâmica, preservar a fala e seguir o estilo Editorial Verde"
+EDITOR_AI_PROVIDER=account:muse
+EDITOR_AI_ACCOUNT_MUSE_API_KEY=...
+EDITOR_AI_ACCOUNT_MUSE_MODEL=...
+EDITOR_AI_ACCOUNT_MUSE_URL=https://provider.example/v1/chat/completions
 ```
 
-Opções:
-- `--lut caminho/grade.cube`: LUT opcional.
-- `--music caminho/trilha.mp3`: trilha opcional.
-- `--horizontal`: exporta em 3840x2160 em vez de vertical 2160x3840.
-- `--no-motion`: desativa a geração automática de motion.
-- `--no-captions`: desativa a renderização das legendas.
+Para usar a ponte ChatGPT, a aplicação anfitriã deve executar algo equivalente a:
 
-Saídas esperadas em `--output`: `assembly.mp4`, `finished.mp4`, `master.mp4`, `preview.mp4`, assets de motion e `agent-report.json`, conforme os recursos habilitados.
+```python
+from ai_provider import register_chatgpt_bridge
+register_chatgpt_bridge(chatgpt_host_planner)
+```
 
-## Estado e limitações
+A função `chatgpt_host_planner(goal, context, frames)` deve retornar um dicionário de planejamento. O repositório, sozinho, não pode chamar a IA interna desta conversa: essa ligação precisa existir na aplicação que hospeda os agentes. Sem ela, selecionar `EDITOR_AI_PROVIDER=chatgpt` retorna um erro explícito, em vez de fingir que está conectado.
 
-O código dos nove executores e da CLI está no repositório, mas isso não significa que o pipeline esteja validado de ponta a ponta. Ainda é necessário instalar dependências, configurar o provedor de IA, executar com mídia real e corrigir falhas encontradas nos renders. A checagem técnica não substitui revisão editorial humana.
+## Arquitetura de agentes
 
-A análise de referências e dos vídeos de origem usa amostras de frames estáticos; não deve ser interpretada como análise completa de movimento contínuo ou áudio das referências.
+- `agents.py`: orquestrador e dependências.
+- `agent_runtime.py`: executores concretos.
+- `ai_provider.py`: roteador de provedores e ponte anfitriã.
+- `agent_knowledge.py`: regras operacionais dos dois bancos aprovados.
+- `static_art_direction.py`: perfil visual e briefs por cena.
+- `static_graphics.py`: renderização Pillow de overlays editoriais estáticos.
+- `run_agents.py`: entrada CLI e relatório.
+- `speech_edit.py` / `timeline.py`: transcrição, cortes e remapeamento de legendas.
+- `director.py` / `source_analysis.py` / `reference_analysis.py`: análise e planejamento.
+- `assembly.py` / `finishing.py`: montagem e finalização.
+- `caption_render.py`: legendas sincronizadas.
+- `quality.py`: verificação técnica; aprovação editorial humana permanece separada.
 
-A interface web, a integração autenticada com Drive, a execução em nuvem e os testes end-to-end ainda precisam ser integrados. Não publique credenciais nem vídeos de clientes neste repositório.
+## Fluxo
+
+1. Inspeção dos vídeos-fonte.
+2. Diretor planeja narrativa e cortes com a IA selecionada.
+3. Diretor de arte cria briefs estáticos.
+4. Cortes, cor, som e legendas são preparados; motion segue desativado.
+5. Montagem renderiza o master.
+6. Revisor técnico gera prévia e relatório.
+
+A montagem estática usa overlays PNG por corte. O apresentador continua sendo o vídeo original; remoção automática de fundo, recorte de pessoa e busca de imagens de apoio ainda não estão implementados.
+
+## Requisitos e execução
+
+- Python 3.10 ou superior; FFmpeg e FFprobe no PATH.
+- Dependências: `pip install -r requirements.txt`.
+- Para execução standalone, configure um provedor API conforme acima.
+- Os vídeos de referência externos são opcionais.
+
+```bash
+python run_agents.py video1.mp4 video2.mp4 --output ./saida \
+  --instructions "Colagem editorial estática, preservar a fala e manter o apresentador em destaque"
+```
+
+## Interface local do Studio
+
+Para abrir uma interface no navegador e enviar os vídeos ao pipeline:
+
+```bash
+python studio.py
+```
+
+Acesse `http://127.0.0.1:8765`. O Studio aceita vários vídeos, instruções editoriais e mostra o progresso das etapas. Os arquivos enviados ficam na pasta local `studio-data/`; o servidor recusa endereços de rede e foi pensado para uso local, não para exposição pública. Configure previamente o provedor de IA no ambiente. O Studio não conecta automaticamente esta conversa do ChatGPT nem armazena chaves no navegador.
+
+Para mudar a porta: `python studio.py --port 9000`. Para escolher outra pasta de dados, defina `EDITOR_PRO_DATA`.
+
+## Publicação gratuita como site (teste)
+
+O repositório inclui `Dockerfile` e `render.yaml` para publicar o Studio como serviço web Docker no plano gratuito do Render. A configuração gratuita não inclui disco persistente.
+
+1. Crie uma conta no Render e conecte o repositório GitHub.
+2. Crie um Blueprint usando `render.yaml` e selecione a opção gratuita.
+3. Defina `STUDIO_ACCESS_PASSWORD` e as credenciais do provedor de IA no painel de variáveis secretas. Nunca coloque essas chaves no GitHub ou nesta conversa.
+4. O Render fornecerá um endereço HTTPS após a implantação.
+
+**Limitações importantes do plano gratuito:** o serviço suspende após 15 minutos sem tráfego e pode levar cerca de um minuto para voltar. O sistema de arquivos é temporário: vídeos enviados e resultados podem desaparecer quando o serviço suspender, reiniciar ou for implantado novamente. Não use essa versão como arquivo permanente nem envie material insubstituível. O plano gratuito tem 512 MB de RAM; processamento de vídeos grandes ou longos pode falhar por falta de memória ou tempo. O plano é adequado apenas para testar com clipes pequenos. A disponibilidade e os limites podem mudar conforme as regras do Render.
+
+A configuração prepara o deploy, mas não cria a conta nem publica o serviço automaticamente. A publicação exige que o usuário entre no Render e autorize a conexão com o GitHub.
+
+## Segurança e validação
+
+Não registre tokens, chaves ou conteúdo sensível nos logs. Execute `python -m unittest discover -s . -p 'test_*.py'`. Testes automatizados não substituem validação com mídia real e revisão humana.
+
+
+## Abrir pelo GitHub Codespaces
+
+O diretório `.devcontainer/` prepara um ambiente de desenvolvimento com Python 3.11, FFmpeg e as dependências do projeto. Para usar:
+
+1. Abra o repositório no GitHub e selecione a branch `feat/static-editorial-agent-foundation`.
+2. Clique em **Code** → **Codespaces** → **Create codespace on feat/static-editorial-agent-foundation**.
+3. Aguarde a criação do ambiente e a instalação das dependências.
+4. O Studio inicia na porta 8765. Na aba **Ports**, abra o endereço encaminhado do Editor Pro; mantenha a visibilidade da porta como **Private**.
+5. Configure os segredos/variáveis do provedor de IA no ambiente Codespaces antes de iniciar trabalhos que dependam dele.
+
+O Codespaces é um ambiente de desenvolvimento, não uma hospedagem permanente. O uso gratuito depende da cota incluída na conta GitHub e pode exigir habilitação de cobrança quando a cota acabar. O ambiente pode parar por inatividade. Os arquivos em `/tmp/editor-pro-data` são temporários e podem ser perdidos ao recriar o ambiente. Faça download dos resultados importantes antes de encerrar ou recriar o Codespace. O processamento de vídeo pode consumir rapidamente a cota disponível.

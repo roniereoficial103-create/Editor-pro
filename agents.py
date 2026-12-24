@@ -1,29 +1,33 @@
 """Editor Pro: asynchronous agent orchestration with real executor adapters."""
 import asyncio
 from dataclasses import dataclass, field
-from typing import Awaitable, Callable, Any
+from typing import Awaitable, Callable
 
 REFERENCE_FOLDER = "1sLyTtTrxvLnDaTWQiQJOX0tTAD0robgE"
 AGENTS = {
     "references": ("Analyze reference footage and derive style", ()),
     "director": ("Plan narrative and editing", ("references",)),
-    "cuts": ("Select stable takes and preserve speech", ("director",)),
+    "art_direction": ("Create static editorial composition briefs", ("director",)),
+    "cuts": ("Select stable takes and preserve speech", ("art_direction",)),
     "color": ("Normalize log footage and grade naturally", ("cuts",)),
-    "motion": ("Design layered motion graphics", ("cuts",)),
+    "motion": ("Prepare motion layer plan when enabled", ("cuts",)),
     "sound": ("Clean speech and mix music and effects", ("cuts",)),
-    "captions": ("Transcribe and animate readable captions", ("cuts",)),
-    "assembly": ("Render synchronized layers", ("color","motion","sound","captions")),
+    "captions": ("Transcribe and prepare readable captions", ("cuts",)),
+    "assembly": ("Render synchronized layers", ("color", "motion", "sound", "captions", "art_direction")),
     "quality": ("Inspect rendered preview and return approval or defects", ("assembly",)),
 }
 Executor = Callable[[dict], Awaitable[dict]]
+
 
 @dataclass
 class EditingJob:
     sources: list[str]
     instructions: str = ""
     reference_folder: str = REFERENCE_FOLDER
+    style: str = "static"
     outputs: dict = field(default_factory=dict)
     status: dict = field(default_factory=dict)
+
 
 async def run(job: EditingJob, executors: dict[str, Executor], notify=lambda *_: None):
     missing = set(AGENTS) - set(executors)
@@ -33,6 +37,7 @@ async def run(job: EditingJob, executors: dict[str, Executor], notify=lambda *_:
         raise ValueError("No source footage")
     job.outputs.clear()
     job.status = dict.fromkeys(AGENTS, "pending")
+
     async def execute(name):
         goal, deps = AGENTS[name]
         job.status[name] = "running"
@@ -40,7 +45,7 @@ async def run(job: EditingJob, executors: dict[str, Executor], notify=lambda *_:
         try:
             result = await executors[name]({
                 "goal": goal, "sources": job.sources,
-                "instructions": job.instructions,
+                "instructions": job.instructions, "style": job.style,
                 "reference_folder": job.reference_folder,
                 "dependencies": {d: job.outputs[d] for d in deps},
                 "export": {"height": 2160, "fps": 30},
@@ -54,6 +59,7 @@ async def run(job: EditingJob, executors: dict[str, Executor], notify=lambda *_:
             job.status[name] = "failed"
             notify(name, "failed")
             raise
+
     while len(job.outputs) < len(AGENTS):
         ready = [n for n, (_, deps) in AGENTS.items()
                  if job.status[n] == "pending" and all(d in job.outputs for d in deps)]

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: editor-pro-studio
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: EDITOR_PRO_ALLOW_PUBLIC
+        value: "1"
+      - key: EDITOR_PRO_DATA
+        value: /tmp/editor-pro-data
+      - key: STUDIO_ACCESS_PASSWORD
+        sync: false
+      - key: EDITOR_AI_PROVIDER
+        sync: false
+      - key: EDITOR_AI_API_KEY
+        sync: false
+      - key: EDITOR_AI_MODEL
+        sync: false
+      - key: EDITOR_AI_URL
+        sync: false
